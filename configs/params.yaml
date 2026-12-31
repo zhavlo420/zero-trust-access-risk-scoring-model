@@ -1,0 +1,27 @@
+seed: 42
+dataset:
+  mode: synthetic
+  real_csv: null
+  real_url: null
+  label_column: label
+  text_column: text
+  feature_columns:
+    - feature_0
+    - feature_1
+    - feature_2
+    - feature_3
+  synthetic_samples: 400
+model:
+  family: tabular
+  random_state: 42
+  n_estimators: 180
+  max_depth: 12
+training:
+  test_size: 0.2
+  validation_size: 0.2
+  checkpoint_path: artifacts/checkpoint.joblib
+evaluation:
+  metrics_path: artifacts/metrics.json
+  samples_path: artifacts/sample_outputs.json
+serving:
+  timeout_seconds: 2.0

@@ -1,0 +1,18 @@
+{
+  "precision": 0.9090909090909091,
+  "recall": 0.8333333333333334,
+  "f1": 0.8695652173913043,
+  "false_positive_rate": 0.03571428571428571,
+  "mean_latency_ms": 0.7774800000333926,
+  "throughput_records_per_second": 1286.2067190886585,
+  "confusion_matrix": {
+    "tn": 54,
+    "fp": 2,
+    "fn": 4,
+    "tp": 20
+  },
+  "failure_slices": {
+    "missing_values": 0
+  },
+  "sample_count": 80
+}
