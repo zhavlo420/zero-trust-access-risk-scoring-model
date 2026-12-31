@@ -1,26 +1,86 @@
 # Zero-trust access risk scoring model
 
+**A reproducible, offline-friendly machine-learning project for zero-trust access risk scoring model.**
+
 This project builds a production-minded zero-trust access risk scoring model workflow inside the broader area of security, privacy, and risk AI. It follows the same pattern as a strong portfolio implementation: define the prediction or decision task, prepare a small baseline dataset, train a reliable model, evaluate it with appropriate metrics, and outline the path to a deployable application.
 
-## Architecture
+## Overview
+
+This repository contains an end-to-end local baseline for the project domain:
+
+- Deterministic synthetic smoke data for fast, offline testing
+- Real CSV/URL integration hooks for domain-specific data
+- Schema and shape validation
+- A reproducible StandardScaler + Random Forest model
+- Deterministic train, validation, and test splits
+- Checkpoint generation and round-trip loading
+- Metrics, sample outputs, latency, and throughput artifacts
+- A FastAPI serving contract
+- Docker packaging and CI automation
+
+## Core capabilities
+
+- [x] Offline smoke test that does not require a GPU or external API key
+- [x] Reproducible seed handling and deterministic splits
+- [x] Input schema checks and missing-value handling
+- [x] Model checkpoint save/load
+- [x] Precision, recall, F1, false-positive rate, latency, and throughput
+- [x] FastAPI `/health` and `/predict` endpoints
+- [x] Pydantic request validation
+- [x] Timeout fallback and model-not-ready handling
+- [x] Docker and GitHub Actions support
+- [x] Explicit `[TBD]` markers for real-world benchmarks
+
+## How it works
 
 ```mermaid
 flowchart LR
-  A[CSV/URL or synthetic smoke data] --> B[src/data.py]
-  B --> C[Deterministic train/validation/test split]
-  C --> D[src/model.py: StandardScaler + Random Forest]
-  D --> E[src/train.py: checkpoint]
-  E --> F[src/evaluate.py: metrics/samples]
-  E --> G[src/serve.py: FastAPI]
+    A[Input data] --> B[src/data.py]
+    B --> C[Validation and deterministic split]
+    C --> D[src/model.py]
+    D --> E[src/train.py]
+    E --> F[Checkpoint and training summary]
+    F --> G[src/evaluate.py]
+    G --> H[Metrics and sample artifacts]
+    F --> I[src/serve.py]
+    I --> J[FastAPI]
 ```
 
-## Repository layout
+1. `src/data.py` loads synthetic or real data and validates its schema.
+2. `src/train.py` creates deterministic splits and trains the model.
+3. `src/model.py` applies preprocessing and the selected estimator.
+4. `src/evaluate.py` writes metrics and sample outputs.
+5. `src/serve.py` exposes the trained model with validation and reliability handling.
 
-`configs/params.yaml`, `src/data.py`, `src/model.py`, `src/train.py`, `src/evaluate.py`, `src/serve.py`, `tests/`, `Dockerfile`, `.github/workflows/ci.yml`, and `README.md`.
+## Project structure
 
-`src/baseline_toy.py` preserves the starter only as a documented sanity check. The production model is StandardScaler + Random Forest.
+```text
+PROJECT_0886_zero_trust_access_risk_scoring_model/
+├── configs/
+│   └── params.yaml
+├── src/
+│   ├── baseline_toy.py
+│   ├── data.py
+│   ├── model.py
+│   ├── train.py
+│   ├── evaluate.py
+│   └── serve.py
+├── tests/
+├── artifacts/
+├── .github/workflows/ci.yml
+├── Dockerfile
+├── requirements.txt
+└── README.md
+```
 
-## Setup
+## Requirements
+
+- Python 3.10 or newer
+- pip
+- Docker is optional
+- No GPU or external API key is needed for the smoke test
+
+## Quick start
 
 ```powershell
 cd "D:\ai agent\project\PROJECT_0886_zero_trust_access_risk_scoring_model"
@@ -30,53 +90,62 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-No GPU or external API key is required for tests.
-
-## Run
+## Train
 
 ```powershell
 python -m src.train --config configs/params.yaml --seed 42
+```
+
+The training command creates:
+
+- `artifacts/checkpoint.joblib`
+- `artifacts/train_summary.json`
+
+## Evaluate
+
+```powershell
 python -m src.evaluate --config configs/params.yaml --seed 42
-python -m pytest -q
+```
+
+Evaluation creates:
+
+- `artifacts/metrics.json`
+- `artifacts/sample_outputs.json`
+
+The synthetic smoke benchmark is for CI and local verification only. Real-dataset benchmark values remain `[TBD]`.
+
+## Run the API
+
+```powershell
 python -m uvicorn src.serve:app --host 127.0.0.1 --port 8000
 ```
 
-## Real dataset
+Open:
 
-Set `dataset.mode` to `csv` with `dataset.real_csv`, or `url` with `dataset.real_url`, and provide the configured label/text or numeric feature columns. The project-spec dataset ideas are retained as domain context, but dataset licensing, schema, and leakage must be validated before benchmark claims.
+- http://127.0.0.1:8000/docs
+- http://127.0.0.1:8000/health
 
-## API
+Example request:
 
-- `GET /health`
-- `POST /predict`
-- Swagger: http://127.0.0.1:8000/docs
+```json
+{"features": {"feature_0": 1.0, "feature_1": 2.0, "feature_2": 3.0, "feature_3": 4.0}}
+```
 
-The serving contract accepts `text` for text projects or `features` for tabular projects.
+The API returns a structured prediction response. Invalid input is rejected by Pydantic validation.
 
-## Benchmarks
+## Tests
 
-| Metric | Synthetic smoke benchmark |
-|---|---|
-| Precision | [TBD] |
-| Recall | [TBD] |
-| F1 | [TBD] |
-| False-positive rate | [TBD] |
-| Latency/throughput | [TBD] |
+```powershell
+python -m pytest -q
+```
 
-Run the commands above to generate `artifacts/metrics.json` and `artifacts/sample_outputs.json`.
+Tests cover:
 
-## Trade-offs and failure modes
-
-- Synthetic smoke data verifies code paths, not real-world model quality.
-- Mixed precision and GPU-only downloads are not required for the CPU baseline.
-- Early stopping is not applicable to the selected estimator; checkpoint round-trip and deterministic seeding are provided.
-- Missing values, schema drift, class imbalance, concept drift, and domain shift require monitoring and retraining.
-
-## Resume bullets
-
-- Built a reproducible zero-trust access risk scoring model pipeline with deterministic splits, schema validation, a standardscaler + random forest model, checkpointing, and artifact-backed evaluation.
-- Added a FastAPI inference contract, drift/missing-value safeguards, Docker packaging, and CI smoke tests.
-- Documented benchmark limitations and real-dataset integration path without claiming `[TBD]` production results.
+- Data shape and schema behavior
+- Missing-value and invalid-input handling
+- Model checkpoint round-trip
+- API health and validation contract
+- Core model behavior
 
 ## Docker
 
@@ -85,143 +154,63 @@ docker build -t project_0886_zero_trust_access_risk_scoring_model .
 docker run --rm -p 8000:8000 project_0886_zero_trust_access_risk_scoring_model
 ```
 
+## Real dataset integration
+
+The configuration supports synthetic, CSV, and URL modes. To evaluate a real dataset:
+
+1. Obtain a licensed public or approved private dataset.
+2. Set `dataset.mode` to `csv` or `url`.
+3. Set `dataset.real_csv` or `dataset.real_url`.
+4. Confirm the label and configured feature/text columns.
+5. Validate licensing, schema, missing values, leakage, class balance, and domain drift.
+6. Run training and evaluation.
+
+Do not claim production quality until the real-dataset benchmark is measured and reviewed.
+
+## Benchmarks
+
+| Metric | Synthetic smoke test | Real dataset |
+|---|---|---|
+| Precision | [TBD] | [TBD] |
+| Recall | [TBD] | [TBD] |
+| F1 | [TBD] | [TBD] |
+| False-positive rate | [TBD] | [TBD] |
+| Latency | [TBD] | [TBD] |
+| Throughput | [TBD] | [TBD] |
+
+## Limitations
+
+- Synthetic smoke data validates code paths, not real-world quality.
+- The selected model is a practical baseline, not a production guarantee.
+- Mixed precision and GPU acceleration are not required for this CPU baseline.
+- Early stopping is not applicable to every estimator; deterministic training and checkpointing are provided.
+- Concept drift, adversarial inputs, class imbalance, schema changes, and domain shift require monitoring.
+- Domain-specific legal, privacy, security, and human-review controls must be applied before production use.
+
+## Roadmap
+
+- Validate with a licensed real dataset
+- Add production experiment tracking
+- Add data drift and model-quality monitoring
+- Add persisted audit logs and alert integration
+- Add deployment and rollback automation
+- Add domain-specific human-review workflows
+
 ## YouTube walkthrough
 
-Use this section as a scene-by-scene script while recording a tutorial.
+Use this README as a scene-by-scene guide:
 
-### 1. Explain the problem (45–60 seconds)
+1. Introduce the project problem and intended domain.
+2. Show the architecture diagram.
+3. Create and activate the virtual environment.
+4. Explain synthetic versus real data.
+5. Explain the model and preprocessing choices.
+6. Run training and open the checkpoint summary.
+7. Run evaluation and open metrics/sample artifacts.
+8. Start FastAPI and demonstrate `/health` and `/predict`.
+9. Run tests and explain CI.
+10. Finish with limitations and real-dataset `[TBD]` benchmarks.
 
-- State the project name and the real-world problem.
-- Explain why a baseline alone is insufficient.
-- Show the architecture diagram near the top of this README.
+## License
 
-### 2. Set up the environment (2–3 minutes)
-
-```powershell
-cd "D:\ai agent\project\PROJECT_0886_zero_trust_access_risk_scoring_model"
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-Point out that the virtual environment isolates project dependencies and that no GPU or external API key is required for the smoke test.
-
-### 3. Understand the data (2–3 minutes)
-
-```powershell
-python -m src.train --config configs/params.yaml --seed 42
-```
-
-Explain:
-
-- `configs/params.yaml` selects synthetic or real data.
-- `src/data.py` loads data, validates schema, checks shapes/missing values, and creates deterministic splits.
-- The synthetic mode is intentionally small and offline for fast CI.
-- The real CSV/URL mode must use the configured label and feature/text columns.
-
-### 4. Explain the model (2–3 minutes)
-
-Open `src/model.py` and explain the selected estimator, preprocessing, and why it matches this project. Show `src/baseline_toy.py` only as the original sanity check, not the primary implementation.
-
-### 5. Train and checkpoint (2–3 minutes)
-
-```powershell
-python -m src.train --config configs/params.yaml --seed 42
-```
-
-Show `artifacts/train_summary.json` and `artifacts/checkpoint.joblib`. Explain that the checkpoint records the fitted estimator and preprocessing state for reproducible evaluation and serving.
-
-### 6. Evaluate honestly (2–3 minutes)
-
-```powershell
-python -m src.evaluate --config configs/params.yaml --seed 42
-```
-
-Open:
-
-- `artifacts/metrics.json`
-- `artifacts/sample_outputs.json`
-
-Discuss precision, recall, F1, false-positive rate, latency, throughput, confusion matrix, and failure slices. Label synthetic results as smoke-test results, not production evidence.
-
-### 7. Run the API (3–4 minutes)
-
-```powershell
-python -m uvicorn src.serve:app --host 127.0.0.1 --port 8000
-```
-
-- Open http://127.0.0.1:8000/docs
-- Test `GET /health`
-- Test `POST /predict`
-- Explain Pydantic input validation, model-not-ready handling, timeout fallback, and the serving model checkpoint.
-
-### 8. Run tests and CI (2 minutes)
-
-```powershell
-python -m pytest -q
-```
-
-Explain that tests cover data shape/schema behavior, checkpoint round-trip, API validation, and the core model contract. The GitHub Actions workflow runs the same smoke path in CI.
-
-### 9. Close with limitations (1–2 minutes)
-
-- Explain the synthetic-data limitation.
-- Explain the real-dataset integration required for production claims.
-- Discuss domain-specific failure modes, monitoring, retraining, privacy/security controls, and human review.
-- Do not claim `[TBD]` benchmark values as measured production results.
-
-## Beginner troubleshooting
-
-| Problem | Check |
-|---|---|
-| `ModuleNotFoundError` | Activate `.venv`, confirm `pip install -r requirements.txt` |
-| `FileNotFoundError: checkpoint.joblib` | Run `python -m src.train --config configs/params.yaml --seed 42` first |
-| API returns `503` | Train the checkpoint or verify `MODEL_CHECKPOINT` |
-| API validation error | Confirm the request has `text` or the required `features` object |
-| Metrics look unrealistically perfect | Verify that synthetic smoke data is not being presented as production evidence |
-| Real CSV fails | Confirm label and configured feature/text columns exist and contain no unsupported missing values |
-
-## Suggested on-screen flow
-
-```mermaid
-flowchart TD
-  A[Introduce problem] --> B[Show architecture]
-  B --> C[Create virtual environment]
-  C --> D[Explain data and schema]
-  D --> E[Explain model]
-  E --> F[Train checkpoint]
-  F --> G[Evaluate artifacts]
-  G --> H[Demo FastAPI]
-  H --> I[Run tests and CI]
-  I --> J[Explain limitations]
-```
-
-## Narration checklist
-
-- [ ] Name the project and intended domain
-- [ ] Explain the architecture diagram
-- [ ] Show exact setup commands
-- [ ] Explain synthetic versus real data
-- [ ] Explain model choice and trade-offs
-- [ ] Run training
-- [ ] Open metrics and sample outputs
-- [ ] Demo `/health` and `/predict`
-- [ ] Run tests
-- [ ] State `[TBD]` for real-world benchmarks
-- [ ] Explain failure modes and next steps
-
-## Exact keyboard and terminal sequence
-
-1. Open PowerShell in the project folder.
-2. Create and activate `.venv`.
-3. Install `requirements.txt`.
-4. Run `python -m src.train --config configs/params.yaml --seed 42`.
-5. Run `python -m src.evaluate --config configs/params.yaml --seed 42`.
-6. Open `artifacts/metrics.json`.
-7. Open `artifacts/sample_outputs.json`.
-8. Start Uvicorn.
-9. Open `/docs`.
-10. Submit one valid request and one invalid request.
-11. Run `python -m pytest -q`.
-12. Finish with the limitations slide.
+Add or verify a license appropriate for your repository before public distribution.
